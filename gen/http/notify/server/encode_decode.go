@@ -626,6 +626,7 @@ func marshalNotifyNotificationToNotificationResponseBody(v *notify.Notification)
 		Title:          v.Title,
 		Message:        v.Message,
 		Todo:           v.Todo,
+		URL:            v.URL,
 		Level:          v.Level,
 		Source:         v.Source,
 		App:            v.App,

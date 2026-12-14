@@ -42,9 +42,9 @@ func wait(t *testing.T, done chan bool) bool {
 // to out, by the shell of the system.
 func envCommand(out string) string {
 	if runtime.GOOS == "windows" {
-		return `[IO.File]::WriteAllText('` + out + `', ($env:FLAPPER_ID, $env:FLAPPER_LEVEL, $env:FLAPPER_TITLE, $env:FLAPPER_MESSAGE, $env:FLAPPER_SOURCE, $env:FLAPPER_AT) -join '|')`
+		return `[IO.File]::WriteAllText('` + out + `', ($env:FLAPPER_ID, $env:FLAPPER_LEVEL, $env:FLAPPER_TITLE, $env:FLAPPER_MESSAGE, $env:FLAPPER_SOURCE, $env:FLAPPER_AT, $env:FLAPPER_URL) -join '|')`
 	}
-	return `printf '%s|%s|%s|%s|%s|%s' "$FLAPPER_ID" "$FLAPPER_LEVEL" "$FLAPPER_TITLE" "$FLAPPER_MESSAGE" "$FLAPPER_SOURCE" "$FLAPPER_AT" > ` + out
+	return `printf '%s|%s|%s|%s|%s|%s|%s' "$FLAPPER_ID" "$FLAPPER_LEVEL" "$FLAPPER_TITLE" "$FLAPPER_MESSAGE" "$FLAPPER_SOURCE" "$FLAPPER_AT" "$FLAPPER_URL" > ` + out
 }
 
 // ok is a command that does nothing and succeeds.
@@ -65,7 +65,7 @@ func TestForwardEnv(t *testing.T) {
 	})
 	at := time.Date(2026, 12, 8, 22, 0, 0, 0, time.UTC)
 	// A message that would do harm in a command line does not.
-	n := service.Notice{ID: 7, Level: service.Attention, Title: "Waiting", Message: "it's $(rm -rf ~) `x`", Source: "flapper", At: at}
+	n := service.Notice{ID: 7, Level: service.Attention, Title: "Waiting", Message: "it's $(rm -rf ~) `x`", Source: "flapper", At: at, URL: "https://github.com/ikawaha/flapper/pull/1"}
 	if !f.Forward(n) {
 		t.Fatal("not taken")
 	}
@@ -76,7 +76,7 @@ func TestForwardEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "7|attention|Waiting|it's $(rm -rf ~) `x`|flapper|2026-12-08T22:00:00Z"
+	want := "7|attention|Waiting|it's $(rm -rf ~) `x`|flapper|2026-12-08T22:00:00Z|https://github.com/ikawaha/flapper/pull/1"
 	if string(b) != want {
 		t.Errorf("got %q, want %q", b, want)
 	}

@@ -76,6 +76,12 @@ type SendRequestBody struct {
 	// message below it tells what happened. Leave it out when nothing is asked of
 	// the user
 	Todo *string `form:"todo,omitempty" json:"todo,omitempty" xml:"todo,omitempty"`
+	// A page for the user to look at, opened in the browser when the user clicks
+	// the notification (instead of going back to the session): such as the pull
+	// request you made. Only http and https, and only a URL you know where it came
+	// from (one you made or the user gave), never one read from a page or an
+	// issue. Leave it out otherwise
+	URL *string `form:"url,omitempty" json:"url,omitempty" xml:"url,omitempty"`
 }
 
 // AckRequestBody is the type of the "notify" service "ack" endpoint HTTP
@@ -162,6 +168,9 @@ type SendResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 	// What Claude wants the user to do, when it said
 	Todo *string `form:"todo,omitempty" json:"todo,omitempty" xml:"todo,omitempty"`
+	// A page opened in the browser when the user clicks the notification, when it
+	// was given
+	URL *string `form:"url,omitempty" json:"url,omitempty" xml:"url,omitempty"`
 	// How much it asks of the user, which chooses how it is told when channels is
 	// left out: info (a notification), success (a notification and a sound),
 	// warning (a banner and a sound), error and attention (a banner, a sound and a
@@ -230,6 +239,9 @@ type SnoozeResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 	// What Claude wants the user to do, when it said
 	Todo *string `form:"todo,omitempty" json:"todo,omitempty" xml:"todo,omitempty"`
+	// A page opened in the browser when the user clicks the notification, when it
+	// was given
+	URL *string `form:"url,omitempty" json:"url,omitempty" xml:"url,omitempty"`
 	// How much it asks of the user, which chooses how it is told when channels is
 	// left out: info (a notification), success (a notification and a sound),
 	// warning (a banner and a sound), error and attention (a banner, a sound and a
@@ -452,6 +464,9 @@ type NotificationResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 	// What Claude wants the user to do, when it said
 	Todo *string `form:"todo,omitempty" json:"todo,omitempty" xml:"todo,omitempty"`
+	// A page opened in the browser when the user clicks the notification, when it
+	// was given
+	URL *string `form:"url,omitempty" json:"url,omitempty" xml:"url,omitempty"`
 	// How much it asks of the user, which chooses how it is told when channels is
 	// left out: info (a notification), success (a notification and a sound),
 	// warning (a banner and a sound), error and attention (a banner, a sound and a
@@ -548,6 +563,7 @@ func NewSendRequestBody(p *notify.SendPayload) *SendRequestBody {
 		Terminal: p.Terminal,
 		Session:  p.Session,
 		Todo:     p.Todo,
+		URL:      p.URL,
 	}
 	{
 		var zero string
@@ -639,6 +655,7 @@ func NewSendNotificationOK(body *SendResponseBody) *notify.Notification {
 		Title:          *body.Title,
 		Message:        *body.Message,
 		Todo:           body.Todo,
+		URL:            body.URL,
 		Level:          *body.Level,
 		Source:         body.Source,
 		App:            body.App,
@@ -724,6 +741,7 @@ func NewSnoozeNotificationOK(body *SnoozeResponseBody) *notify.Notification {
 		Title:          *body.Title,
 		Message:        *body.Message,
 		Todo:           body.Todo,
+		URL:            body.URL,
 		Level:          *body.Level,
 		Source:         body.Source,
 		App:            body.App,
@@ -919,6 +937,12 @@ func ValidateSendResponseBody(body *SendResponseBody) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *body.Todo, utf8.RuneCountInString(*body.Todo), 200, false))
 		}
 	}
+	if body.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *body.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*body.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *body.URL, utf8.RuneCountInString(*body.URL), 2048, false))
+		}
+	}
 	if body.Level != nil {
 		if !(*body.Level == "info" || *body.Level == "success" || *body.Level == "warning" || *body.Level == "error" || *body.Level == "attention") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.level", *body.Level, []any{"info", "success", "warning", "error", "attention"}))
@@ -1012,6 +1036,12 @@ func ValidateSnoozeResponseBody(body *SnoozeResponseBody) (err error) {
 		}
 		if utf8.RuneCountInString(*body.Todo) > 200 {
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *body.Todo, utf8.RuneCountInString(*body.Todo), 200, false))
+		}
+	}
+	if body.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *body.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*body.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *body.URL, utf8.RuneCountInString(*body.URL), 2048, false))
 		}
 	}
 	if body.Level != nil {
@@ -1333,6 +1363,12 @@ func ValidateNotificationResponseBody(body *NotificationResponseBody) (err error
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *body.Todo, utf8.RuneCountInString(*body.Todo), 200, false))
 		}
 	}
+	if body.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *body.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*body.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *body.URL, utf8.RuneCountInString(*body.URL), 2048, false))
+		}
+	}
 	if body.Level != nil {
 		if !(*body.Level == "info" || *body.Level == "success" || *body.Level == "warning" || *body.Level == "error" || *body.Level == "attention") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.level", *body.Level, []any{"info", "success", "warning", "error", "attention"}))
@@ -1419,6 +1455,12 @@ func validateNotificationResponseBody(body *NotificationResponseBody, path strin
 		}
 		if utf8.RuneCountInString(*body.Todo) > 200 {
 			err = goa.MergeErrors(err, goa.InvalidLengthError(path+".todo", *body.Todo, utf8.RuneCountInString(*body.Todo), 200, false))
+		}
+	}
+	if body.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern(path+".url", *body.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*body.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError(path+".url", *body.URL, utf8.RuneCountInString(*body.URL), 2048, false))
 		}
 	}
 	if body.Level != nil {

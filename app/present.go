@@ -118,6 +118,9 @@ func wireOf(n service.Notice) *notify.Notification {
 	if n.Terminal != "" {
 		w.Terminal = &n.Terminal
 	}
+	if n.URL != "" {
+		w.URL = &n.URL
+	}
 	return w
 }
 
@@ -176,9 +179,13 @@ type bannerData struct {
 	Level     string `json:"level"`
 	Source    string `json:"source,omitempty"`
 	Branch    string `json:"branch,omitempty"`
-	Time      string `json:"time"`
-	Sticky    bool   `json:"sticky"`
-	Seconds   int    `json:"seconds"`
+	// URL is the page a click opens in the browser, shown by its host;
+	// "" for none.
+	URL     string `json:"url,omitempty"`
+	Host    string `json:"host,omitempty"`
+	Time    string `json:"time"`
+	Sticky  bool   `json:"sticky"`
+	Seconds int    `json:"seconds"`
 }
 
 // push shows a banner of n, which stays until clicked when sticky.
@@ -204,6 +211,10 @@ func (b *bannerWindow) push(n *notify.Notification, sticky bool) {
 	}
 	if n.App != nil && n.ID != 0 {
 		d.OpenLabel = b.openLabel
+	}
+	if n.URL != nil && n.ID != 0 && service.WebURL(*n.URL) {
+		// The tooltip tells the whole URL the click opens.
+		d.URL, d.Host, d.OpenLabel = *n.URL, hostOf(*n.URL), *n.URL
 	}
 	js, err := json.Marshal(d)
 	if err != nil {

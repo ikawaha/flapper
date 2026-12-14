@@ -22,7 +22,7 @@ func ToolSchema(name tools.Ident) (*genregistry.ToolSchema, bool) {
 	case "flapper.list_notifications":
 		return declarations.schema24(), true
 	case "flapper.notify":
-		return declarations.schema55(), true
+		return declarations.schema56(), true
 	default:
 		return nil, false
 	}

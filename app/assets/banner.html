@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>flapper banner</title>
 <style>
-  :root { color-scheme: light dark; }
+  :root { color-scheme: light dark; --link: light-dark(#0a64d8, #5ea0ff); }
   html, body { margin: 0; padding: 0; background: transparent; overflow: hidden;
     font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; -webkit-user-select: none; cursor: default; }
   #stack { display: flex; flex-direction: column; gap: 8px; padding: 10px; }
@@ -15,7 +15,7 @@
     animation: in .22s ease-out; transition: opacity .2s, transform .2s; }
   .card.out { opacity: 0; transform: translateX(24px); }
   .bar { background: var(--c); }
-  .body { padding: 10px 28px 10px 12px; min-width: 0; }
+  .body { padding: 10px 32px 10px 12px; min-width: 0; }
   .head { display: flex; gap: 6px; align-items: baseline; }
   .title { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
@@ -24,7 +24,12 @@
   .todo { margin-top: 3px; font-weight: 600; overflow-wrap: anywhere; }
   .todo + .msg { font-size: 12px; opacity: .8; }
   .msg { margin-top: 2px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
-  .close { position: absolute; top: 6px; right: 8px; color: color-mix(in srgb, CanvasText 45%, transparent); font-size: 14px; }
+  .link { margin-top: 3px; font-size: 11px; color: var(--link); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The × is a target of 24px, larger than it looks, so that it is easy to hit. */
+  .close { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: color-mix(in srgb, CanvasText 50%, transparent); font-size: 16px; line-height: 1; }
+  .close:hover { background: color-mix(in srgb, CanvasText 12%, transparent); color: CanvasText; }
   .actions { display: flex; gap: 6px; margin-top: 6px; }
   .actions button { font: inherit; font-size: 11px; padding: 2px 8px; border-radius: 6px; cursor: default;
     border: .5px solid color-mix(in srgb, CanvasText 25%, transparent); background: color-mix(in srgb, CanvasText 6%, transparent); color: CanvasText; }
@@ -69,8 +74,9 @@
   window.flapper = {
     // push shows n at the top, in place of a banner of the same id: a
     // sticky one stays until clicked, the others go after seconds. A click
-    // acknowledges it and brings the app it came from to the front (open),
-    // the × only acknowledges it; its buttons snooze it.
+    // acknowledges it and opens its url in the browser, or else brings the
+    // app it came from to the front (open); the × only acknowledges it; its
+    // buttons snooze it. The page sends only the id: the app finds the url.
     push(n) {
       stack.querySelector(`[data-id="${n.id}"]`)?.remove();
       const card = el("div", "card " + n.level + (n.sticky ? " sticky" : ""));
@@ -82,6 +88,7 @@
       body.append(head);
       if (n.todo) body.append(el("div", "todo", n.todo));
       body.append(el("div", "msg", n.message));
+      if (n.host) body.append(el("div", "link", "🔗 " + n.host));
       const actions = el("div", "actions");
       for (const s of n.snooze ?? []) {
         const b = el("button", "", s.label);

@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"log"
+	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -56,7 +57,7 @@ func (t *todoStore) load() []*notify.Notification {
 	list := make([]*notify.Notification, 0, len(saved))
 	for _, s := range saved {
 		list = append(list, &notify.Notification{
-			ID: s.ID, At: s.At, Title: s.Title, Todo: s.Todo, Message: s.Message, Level: s.Level,
+			ID: s.ID, At: s.At, Title: s.Title, Todo: s.Todo, Message: s.Message, Level: s.Level, URL: s.URL,
 			Source: s.Source, Branch: s.Branch, Terminal: s.Terminal, App: s.App, Status: s.Status, AcknowledgedAt: s.AcknowledgedAt, Channels: []string{},
 		})
 	}
@@ -73,6 +74,7 @@ type savedTodo struct {
 	Todo           *string `json:"todo,omitempty"`
 	Message        string  `json:"message"`
 	Level          string  `json:"level"`
+	URL            *string `json:"url,omitempty"`
 	Source         *string `json:"source,omitempty"`
 	Branch         *string `json:"branch,omitempty"`
 	Terminal       *string `json:"terminal,omitempty"`
@@ -90,7 +92,7 @@ func (t *todoStore) save(todos []*notify.Notification, now time.Time) {
 	saved := []savedTodo{}
 	for _, n := range kept(todos, now) {
 		saved = append(saved, savedTodo{
-			ID: n.ID, At: n.At, Title: n.Title, Todo: n.Todo, Message: n.Message, Level: n.Level,
+			ID: n.ID, At: n.At, Title: n.Title, Todo: n.Todo, Message: n.Message, Level: n.Level, URL: n.URL,
 			Source: n.Source, Branch: n.Branch, Terminal: n.Terminal, App: n.App, Status: n.Status, AcknowledgedAt: n.AcknowledgedAt,
 		})
 	}
@@ -171,6 +173,8 @@ type todoItem struct {
 	Level   string `json:"level"`
 	Source  string `json:"source,omitempty"`
 	Branch  string `json:"branch,omitempty"`
+	URL     string `json:"url,omitempty"`
+	Host    string `json:"host,omitempty"`
 	Time    string `json:"time"`
 	App     bool   `json:"app"`
 }
@@ -227,7 +231,20 @@ func itemOf(n *notify.Notification, at string, now time.Time) todoItem {
 	if n.Branch != nil {
 		it.Branch = *n.Branch
 	}
+	if n.URL != nil && service.WebURL(*n.URL) {
+		it.URL, it.Host = *n.URL, hostOf(*n.URL)
+	}
 	return it
+}
+
+// hostOf is the host of the URL u, shown with a notification that opens
+// it; "" when u is not a URL.
+func hostOf(u string) string {
+	p, err := url.Parse(u)
+	if err != nil {
+		return ""
+	}
+	return p.Hostname()
 }
 
 func deref(s *string) string {

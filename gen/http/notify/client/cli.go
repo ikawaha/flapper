@@ -28,7 +28,7 @@ func BuildSendPayload(notifySendBody *string) (*notify.SendPayload, error) {
 		}
 		err = json.Unmarshal([]byte(*notifySendBody), &body)
 		if err != nil {
-			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"app\": \"com.apple.Terminal\",\n      \"branch\": \"feat/todo\",\n      \"channels\": [\n         \"speech\",\n         \"banner\"\n      ],\n      \"level\": \"info\",\n      \"message\": \"The tests passed. Ready to commit?\",\n      \"repeat\": {\n         \"every_minutes\": 10,\n         \"for_minutes\": 60\n      },\n      \"session\": \"9f1c2d3e-4b5a-6c7d-8e9f-0a1b2c3d4e5f\",\n      \"sound\": \"Pop\",\n      \"source\": \"flapper\",\n      \"terminal\": \"herdr:t1k\",\n      \"title\": \"Tests finished\",\n      \"todo\": \"Approve the migration plan\"\n   }'")
+			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"app\": \"com.apple.Terminal\",\n      \"branch\": \"feat/todo\",\n      \"channels\": [\n         \"speech\",\n         \"banner\"\n      ],\n      \"level\": \"info\",\n      \"message\": \"The tests passed. Ready to commit?\",\n      \"repeat\": {\n         \"every_minutes\": 10,\n         \"for_minutes\": 60\n      },\n      \"session\": \"9f1c2d3e-4b5a-6c7d-8e9f-0a1b2c3d4e5f\",\n      \"sound\": \"Pop\",\n      \"source\": \"flapper\",\n      \"terminal\": \"herdr:t1k\",\n      \"title\": \"Tests finished\",\n      \"todo\": \"Approve the migration plan\",\n      \"url\": \"https://github.com/ikawaha/flapper/pull/52\"\n   }'")
 		}
 		if utf8.RuneCountInString(body.Message) < 1 {
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.message", body.Message, utf8.RuneCountInString(body.Message), 1, true))
@@ -89,6 +89,12 @@ func BuildSendPayload(notifySendBody *string) (*notify.SendPayload, error) {
 				err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *body.Todo, utf8.RuneCountInString(*body.Todo), 200, false))
 			}
 		}
+		if body.URL != nil {
+			err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *body.URL, "^https?://\\S+$"))
+			if utf8.RuneCountInString(*body.URL) > 2048 {
+				err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *body.URL, utf8.RuneCountInString(*body.URL), 2048, false))
+			}
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -104,6 +110,7 @@ func BuildSendPayload(notifySendBody *string) (*notify.SendPayload, error) {
 		Terminal: body.Terminal,
 		Session:  body.Session,
 		Todo:     body.Todo,
+		URL:      body.URL,
 	}
 	{
 		var zero string

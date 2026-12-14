@@ -28,11 +28,13 @@
   h2 .n { color: color-mix(in srgb, CanvasText 45%, transparent); font-weight: 400; }
   .source { color: color-mix(in srgb, CanvasText 55%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .time { margin-left: auto; color: color-mix(in srgb, CanvasText 45%, transparent); font-size: 11px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .link { grid-column: 2; font-size: 11px; color: light-dark(#0a64d8, #5ea0ff); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .msg { grid-column: 2; overflow-wrap: anywhere; color: color-mix(in srgb, CanvasText 85%, transparent); }
   .todo { grid-column: 2; overflow-wrap: anywhere; font-size: 14px; font-weight: 600; }
   li:has(.todo) .title { font-weight: 400; color: color-mix(in srgb, CanvasText 60%, transparent); }
   li:has(.todo) .msg { font-size: 12px; color: color-mix(in srgb, CanvasText 65%, transparent); }
   li:has(.todo) input[type=checkbox] { grid-row: 1 / 4; }
+  li:has(.todo):has(.link) input[type=checkbox] { grid-row: 1 / 5; }
   details li .todo { font-weight: 500; text-decoration: line-through; text-decoration-color: color-mix(in srgb, CanvasText 40%, transparent); }
   header { display: flex; align-items: center; gap: 8px; }
   .pin { margin-left: auto; border: 0; background: none; padding: 2px 6px; border-radius: 6px; cursor: pointer; font-size: 13px;
@@ -97,9 +99,12 @@
     // What to do heads the item, when Claude said it; what happened below.
     if (t.todo) li.append(el("div", "todo", t.todo));
     li.append(el("div", "msg", t.message));
-    if (t.app) {
+    if (t.host) li.append(el("div", "link", "🔗 " + t.host));
+    // A click opens the url in the browser, or else goes to the app it came
+    // from; the page sends only the id, and the app finds the url.
+    if (t.url || t.app) {
       li.classList.add("go");
-      li.title = texts.go;
+      li.title = t.url || texts.go;
       li.addEventListener("click", () => post(`flapper:todo:go:${t.id}`));
     }
     return li;

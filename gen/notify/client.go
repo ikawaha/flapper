@@ -49,7 +49,7 @@ func NewClient(send, ack, snooze, setQuiet, getQuiet, listTodos, goBack, listSes
 
 // Send calls the "send" endpoint of the "notify" service.
 // Send may return the following errors:
-//   - "bad_request" (type *goa.ServiceError): repeat is not valid: for_minutes shorter than every_minutes, or too many notifications repeat already
+//   - "bad_request" (type *goa.ServiceError): url is not an http or https URL, or repeat is not valid: for_minutes shorter than every_minutes, or too many notifications repeat already
 //   - error: internal error
 func (c *Client) Send(ctx context.Context, p *SendPayload) (res *Notification, err error) {
 	var ires any

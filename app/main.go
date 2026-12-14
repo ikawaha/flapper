@@ -256,7 +256,7 @@ func (a *app) onMessage(w application.Window, msg string, _ *application.OriginI
 	case strings.HasPrefix(msg, "flapper:todo:go:"):
 		var id int64
 		if _, err := fmt.Sscan(strings.TrimPrefix(msg, "flapper:todo:go:"), &id); err == nil {
-			go goBack(a.svc.Origin(id))
+			go a.goTo(id)
 		}
 	case msg == "flapper:todo:ontop:on", msg == "flapper:todo:ontop:off":
 		on := msg == "flapper:todo:ontop:on"
@@ -277,9 +277,27 @@ func (a *app) onMessage(w application.Window, msg string, _ *application.OriginI
 }
 
 // open acknowledges the notification id, which the user clicked, and goes
-// back to the app and the terminal it came from, when they are known.
+// to it (goTo).
 func (a *app) open(id int64) {
 	a.svc.Ack(context.Background(), &notify.AckPayload{ID: &id})
+	a.goTo(id)
+}
+
+// goTo opens the url of the notification id in the browser, when it has
+// one, or else goes back to the app and the terminal it came from, when
+// they are known. The url is the one the service keeps for id, never one a
+// page sends, and it is checked again before it is opened.
+func (a *app) goTo(id int64) {
+	if u := a.svc.URL(id); u != "" {
+		if !service.WebURL(u) {
+			log.Printf("open the url of %d: not an http or https URL", id)
+			return
+		}
+		if err := a.wails.Browser.OpenURL(u); err != nil {
+			log.Printf("open the url of %d: %v", id, err)
+		}
+		return
+	}
 	goBack(a.svc.Origin(id))
 }
 
