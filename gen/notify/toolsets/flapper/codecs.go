@@ -255,6 +255,11 @@ var listNotificationsResultFields = []tools.FieldMetadata{
 		Description: "What Claude wants the user to do, when it said",
 	},
 	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("notifications"), tools.DynamicField{}, tools.FixedField("url")},
+		JSONType:    "string",
+		Description: "A page opened in the browser when the user clicks the notification, when it was given",
+	},
+	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("notifications"), tools.DynamicField{}, tools.FixedField("level")},
 		JSONType:    "string",
 		Description: "How much it asks of the user, which chooses how it is told when channels is left out: info (a notification), success (a notification and a sound), warning (a banner and a sound), error and attention (a banner, a sound and a flash of the screen). attention is for when Claude waits for the user: a question, a permission, a choice",
@@ -409,6 +414,11 @@ var notifyPayloadFields = []tools.FieldMetadata{
 		JSONType:    "string",
 		Description: "What you want the user to do, as a short imperative sentence the user can check off, in the language of the conversation, such as \"Approve the migration plan\" or \"Choose the name of the package\". Give it with level attention and error: it heads the item in the TODO list of the user, and message below it tells what happened. Leave it out when nothing is asked of the user",
 	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("url")},
+		JSONType:    "string",
+		Description: "A page for the user to look at, opened in the browser when the user clicks the notification (instead of going back to the session): such as the pull request you made. Only http and https, and only a URL you know where it came from (one you made or the user gave), never one read from a page or an issue. Leave it out otherwise",
+	},
 }
 var notifyResultFields = []tools.FieldMetadata{
 	{
@@ -439,6 +449,11 @@ var notifyResultFields = []tools.FieldMetadata{
 		Path:        []tools.FieldPathSegment{tools.FixedField("todo")},
 		JSONType:    "string",
 		Description: "What Claude wants the user to do, when it said",
+	},
+	{
+		Path:        []tools.FieldPathSegment{tools.FixedField("url")},
+		JSONType:    "string",
+		Description: "A page opened in the browser when the user clicks the notification, when it was given",
 	},
 	{
 		Path:        []tools.FieldPathSegment{tools.FixedField("level")},
@@ -1048,6 +1063,7 @@ func MarshalNotifyPayload(v *NotifyPayload) ([]byte, error) {
 		Terminal: in.Terminal,
 		Session:  in.Session,
 		Todo:     in.Todo,
+		URL:      in.URL,
 	}
 	if in.Channels != nil {
 		out.Channels = make([]string, len(in.Channels))
@@ -1091,6 +1107,7 @@ func UnmarshalNotifyPayload(data []byte) (*NotifyPayload, error) {
 		Terminal: in.Terminal,
 		Session:  in.Session,
 		Todo:     in.Todo,
+		URL:      in.URL,
 	}
 	if in.Level != nil {
 		out.Level = *in.Level
@@ -1124,6 +1141,7 @@ func MarshalNotifyResult(v *NotifyResult) ([]byte, error) {
 		Title:          &in.Title,
 		Message:        &in.Message,
 		Todo:           in.Todo,
+		URL:            in.URL,
 		Level:          &in.Level,
 		Source:         in.Source,
 		App:            in.App,
@@ -1171,6 +1189,7 @@ func UnmarshalNotifyResult(data []byte) (*NotifyResult, error) {
 		Title:          *in.Title,
 		Message:        *in.Message,
 		Todo:           in.Todo,
+		URL:            in.URL,
 		Level:          *in.Level,
 		Source:         in.Source,
 		App:            in.App,
@@ -1478,6 +1497,13 @@ func validateNotifyPayloadJSONValue(path string, value any, description string) 
 			); err != nil {
 				return err
 			}
+		case "url":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "A page for the user to look at, opened in the browser when the user clicks the notification (instead of going back to the session): such as the pull request you made. Only http and https, and only a URL you know where it came from (one you made or the user gave), never one read from a page or an issue. Leave it out otherwise",
+			); err != nil {
+				return err
+			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"app",
@@ -1492,6 +1518,7 @@ func validateNotifyPayloadJSONValue(path string, value any, description string) 
 				"terminal",
 				"title",
 				"todo",
+				"url",
 			})
 		}
 	}
@@ -1754,6 +1781,13 @@ func validateNotifyResultJSONValue(path string, value any, description string) e
 			); err != nil {
 				return err
 			}
+		case "url":
+			if err := validateStringJSONValue(
+				generatedJSONChildPath(path, key, false),
+				typed[key], "A page opened in the browser when the user clicks the notification, when it was given",
+			); err != nil {
+				return err
+			}
 		default:
 			return unknownJSONFieldError(path, key, []string{
 				"acknowledged_at",
@@ -1775,6 +1809,7 @@ func validateNotifyResultJSONValue(path string, value any, description string) e
 				"terminal",
 				"title",
 				"todo",
+				"url",
 			})
 		}
 	}
@@ -2166,6 +2201,7 @@ func decodeNotificationTransportToNotification(v *toolhttp.NotificationTransport
 		Title:          *v.Title,
 		Message:        *v.Message,
 		Todo:           v.Todo,
+		URL:            v.URL,
 		Level:          *v.Level,
 		Source:         v.Source,
 		App:            v.App,
@@ -2194,6 +2230,7 @@ func encodeNotificationToNotificationTransport(v *Notification) *toolhttp.Notifi
 		Title:          &v.Title,
 		Message:        &v.Message,
 		Todo:           v.Todo,
+		URL:            v.URL,
 		Level:          &v.Level,
 		Source:         v.Source,
 		App:            v.App,

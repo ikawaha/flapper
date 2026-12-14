@@ -52,7 +52,7 @@ type Rule struct {
 // Vars are the environment variables the command reads the notification
 // from.
 var Vars = []string{
-	"FLAPPER_ID", "FLAPPER_LEVEL", "FLAPPER_TITLE", "FLAPPER_MESSAGE", "FLAPPER_TODO", "FLAPPER_SOURCE", "FLAPPER_AT",
+	"FLAPPER_ID", "FLAPPER_LEVEL", "FLAPPER_TITLE", "FLAPPER_MESSAGE", "FLAPPER_TODO", "FLAPPER_SOURCE", "FLAPPER_AT", "FLAPPER_URL",
 }
 
 // Forwarder forwards notifications by the rule it has.
@@ -175,6 +175,7 @@ func Env(n service.Notice) []string {
 		"FLAPPER_TODO=" + n.Todo,
 		"FLAPPER_SOURCE=" + n.Source,
 		"FLAPPER_AT=" + n.At.Format(time.RFC3339),
+		"FLAPPER_URL=" + n.URL,
 	}
 }
 

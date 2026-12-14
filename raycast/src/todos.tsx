@@ -1,7 +1,8 @@
 // The open TODOs of flapper, by the source they came from, followed by the
-// sessions of Claude by their state: Enter goes back to the session, as a
-// click on the notification does. A session with an open TODO is not listed
-// again under the sessions.
+// sessions of Claude by their state: Enter opens the page of a TODO (its
+// url, such as a pull request) in the browser, or else goes back to the
+// session, as a click on the notification does. A session with an open TODO
+// is not listed again under the sessions.
 import { Action, ActionPanel, closeMainWindow, Color, Icon, List, showToast } from "@raycast/api";
 import { useFetch } from "@raycast/utils";
 import { ago, attempt, base, notKnown, post } from "./api";
@@ -14,6 +15,7 @@ type Notification = {
   message: string;
   level: string;
   todo?: string;
+  url?: string;
   source?: string;
   branch?: string;
   session?: string;
@@ -24,6 +26,18 @@ const levels: Record<string, { source: Icon; tintColor: Color; tooltip: string }
   attention: { source: Icon.Bell, tintColor: Color.Blue, tooltip: "Waiting for you" },
   error: { source: Icon.XMarkCircle, tintColor: Color.Red, tooltip: "Failed" },
 };
+
+// webURL is the url of n when it is an http or https URL, which Enter opens
+// in the browser; undefined otherwise.
+function webURL(n: Notification): URL | undefined {
+  if (!n.url) return undefined;
+  try {
+    const u = new URL(n.url);
+    return u.protocol === "http:" || u.protocol === "https:" ? u : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 // hasTodo tells whether one of the TODOs came from the session k: from its
 // source and its session, or from its source only when the TODO does not
@@ -89,67 +103,75 @@ export default function Command() {
         <List.Section key={`todo\u0000${source}`} title={`TODOs · ${source || "No source"}`}>
           {open
             .filter((n) => (n.source ?? "") === source)
-            .map((n) => (
-              <List.Item
-                key={`todo\u0000${n.id}`}
-                icon={levels[n.level] ?? Icon.Circle}
-                title={n.todo ?? n.message}
-                subtitle={n.todo ? n.message : undefined}
-                keywords={[n.message, n.title, n.branch ?? "", source]}
-                accessories={[
-                  ...(n.branch ? [{ tag: n.branch }] : []),
-                  ...(n.snoozed_until ? [{ icon: Icon.Clock, tooltip: `Snoozed until ${n.snoozed_until}` }] : []),
-                  { text: ago(n.at), tooltip: new Date(n.at).toLocaleString() },
-                ]}
-                actions={
-                  <ActionPanel>
-                    <Action
-                      title="Go Back to the Session"
-                      icon={Icon.ArrowRight}
-                      onAction={() =>
-                        attempt("Cannot go back", async () => {
-                          const res = await post(`/api/notifications/${n.id}/go-back`);
-                          if (res.went) {
-                            await closeMainWindow();
-                          } else {
-                            // As after the session ended: nowhere to go
-                            // back to, and the TODO may be over.
-                            await notKnown({ title: "Mark as Done", onAction: () => markDone(n) });
-                          }
-                        })
+            .map((n) => {
+              const url = webURL(n);
+              const goBack = (
+                <Action
+                  title="Go Back to the Session"
+                  icon={Icon.ArrowRight}
+                  onAction={() =>
+                    attempt("Cannot go back", async () => {
+                      const res = await post(`/api/notifications/${n.id}/go-back`);
+                      if (res.went) {
+                        await closeMainWindow();
+                      } else {
+                        // As after the session ended: nowhere to go
+                        // back to, and the TODO may be over.
+                        await notKnown({ title: "Mark as Done", onAction: () => markDone(n) });
                       }
-                    />
-                    <Action
-                      title="Mark as Done"
-                      icon={Icon.CheckCircle}
-                      shortcut={{ modifiers: ["cmd"], key: "d" }}
-                      onAction={() => markDone(n)}
-                    />
-                    <ActionPanel.Submenu title="Snooze" icon={Icon.Clock} shortcut={{ modifiers: ["cmd"], key: "s" }}>
-                      {[5, 15, 60].map((minutes) => (
-                        <Action
-                          key={minutes}
-                          title={minutes < 60 ? `In ${minutes} Minutes` : "In 1 Hour"}
-                          onAction={() =>
-                            attempt("Cannot snooze it", async () => {
-                              await post(`/api/notifications/${n.id}/snooze`, { minutes });
-                              await showToast({ title: `Snoozed for ${minutes} min` });
-                              reload();
-                            })
-                          }
-                        />
-                      ))}
-                    </ActionPanel.Submenu>
-                    <Action.CopyToClipboard
-                      title="Copy the TODO"
-                      content={n.todo ?? n.message}
-                      shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
-                    />
-                    {reloadAction}
-                  </ActionPanel>
-                }
-              />
-            ))}
+                    })
+                  }
+                />
+              );
+              return (
+                <List.Item
+                  key={`todo\u0000${n.id}`}
+                  icon={levels[n.level] ?? Icon.Circle}
+                  title={n.todo ?? n.message}
+                  subtitle={n.todo ? n.message : undefined}
+                  keywords={[n.message, n.title, n.branch ?? "", source, n.url ?? ""]}
+                  accessories={[
+                    ...(url ? [{ icon: Icon.Link, text: url.hostname, tooltip: url.href }] : []),
+                    ...(n.branch ? [{ tag: n.branch }] : []),
+                    ...(n.snoozed_until ? [{ icon: Icon.Clock, tooltip: `Snoozed until ${n.snoozed_until}` }] : []),
+                    { text: ago(n.at), tooltip: new Date(n.at).toLocaleString() },
+                  ]}
+                  actions={
+                    <ActionPanel>
+                      {url ? <Action.OpenInBrowser url={url.href} /> : goBack}
+                      {url && goBack}
+                      <Action
+                        title="Mark as Done"
+                        icon={Icon.CheckCircle}
+                        shortcut={{ modifiers: ["cmd"], key: "d" }}
+                        onAction={() => markDone(n)}
+                      />
+                      <ActionPanel.Submenu title="Snooze" icon={Icon.Clock} shortcut={{ modifiers: ["cmd"], key: "s" }}>
+                        {[5, 15, 60].map((minutes) => (
+                          <Action
+                            key={minutes}
+                            title={minutes < 60 ? `In ${minutes} Minutes` : "In 1 Hour"}
+                            onAction={() =>
+                              attempt("Cannot snooze it", async () => {
+                                await post(`/api/notifications/${n.id}/snooze`, { minutes });
+                                await showToast({ title: `Snoozed for ${minutes} min` });
+                                reload();
+                              })
+                            }
+                          />
+                        ))}
+                      </ActionPanel.Submenu>
+                      <Action.CopyToClipboard
+                        title="Copy the TODO"
+                        content={n.todo ?? n.message}
+                        shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
+                      />
+                      {reloadAction}
+                    </ActionPanel>
+                  }
+                />
+              );
+            })}
         </List.Section>
       ))}
       {(Object.keys(states) as Session["state"][]).map((state) => (
@@ -168,7 +190,10 @@ export default function Command() {
                     ? [{ text: where(k.terminal), tooltip: `Runs in ${k.terminal}` }]
                     : []),
                   ...(k.branch ? [{ tag: k.branch }] : []),
-                  { text: ago(k.since), tooltip: `${states[k.state].title} since ${new Date(k.since).toLocaleString()}` },
+                  {
+                    text: ago(k.since),
+                    tooltip: `${states[k.state].title} since ${new Date(k.since).toLocaleString()}`,
+                  },
                 ]}
                 actions={
                   <ActionPanel>

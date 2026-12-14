@@ -69,6 +69,8 @@ flowchart LR
 
 バナーをクリックすると確認済みになり、「5 分後」「15 分後」のボタンでスヌーズすると、その時間のあとにもう一度知らせます。確認済みになった通知（フックや Claude が済みにしたものも）のバナーは消えます。
 
+**見てほしいページ**: 通知には `url`（http と https だけ）を付けられます。Claude が作った PR などです。バナーと TODO にはホスト名（「🔗 github.com」。マウスを乗せると URL の全体）が出て、クリックするとセッションに戻る代わりにブラウザーでそのページを開きます。バナーはこのときも確認済みになります。Raycast では Enter で開き、「Go Back to the Session」は 2 番目になります。Claude が URL を付けるのは、出どころの確かなページだけです。
+
 **確認されるまで知らせ直す**: ユーザーの判断がないと先に進めず、しかも急ぐとき（本番の操作の承認待ちなど）は、Claude が `repeat` を付けて送ります。確認済みになるか期間が過ぎるまで、間隔ごとに知らせ直します。2 回目からは画面の光、3 回目からは読み上げが加わります。間隔は 1〜60 分、期間は最長 120 分で、同時に繰り返せるのは 3 件までです。
 
 ```json
@@ -115,7 +117,7 @@ flapper config         # 設定を確かめ、level ごとの知らせ方を表�
 
 MCP の instructions で、Claude にはこれらの通知に `todo`（ユーザーにしてほしいことを、チェックを付けられる短い文で。例:「マイグレーションの計画を見て承認する」）を付けるよう頼んでいます。`todo` は TODO の項目とバナーの見出しになり、その下に `message`（何が起きたか）が出ます。フックから来る通知には `todo` がないので、message を出します。
 
-**Raycast から**: [`raycast/`](raycast) の拡張のコマンド **TODOs and Sessions** は、残っている TODO を source ごとに一覧し、そのあとに Claude のセッションを状態ごとに続けます。TODO では、Enter で通知をクリックしたときと同じようにセッションに戻り、⌘D で済みにし、⌘S でスヌーズします。開いている TODO があるセッションは、TODO のほうにだけ出ます。セッションは、待っているもの（いちばん長く待っているものが先）、失敗したもの、止まっているもの、作業中のもの、終わったものの順で、待っているものには何を待っているかと、何分待っているかが出ます。同じディレクトリで 2 つ動いているときは、どこで動いているかも出ます。Enter でそのセッションに戻ります。⌘D は、終わったことを知らせずに終わったセッション（kill された、`SessionEnd` フックを入れる前に終わった）を、未確認の TODO ごと一覧から消します。状態はフックから分かるので、[フック](#フックでも知らせる)を入れておいてください。12 時間何も来なかったセッションは消えます。Raycast Store にはありません。Raycast が入っていれば、[インストールスクリプト](#はじめかた)が読み込むかを尋ねます。`-raycast` を付けると尋ねずに読み込みます（ほかの Mac でも `curl … | sh -s -- -raycast`）。Node.js 22 以上が要り、スクリプトは `PATH`、nodebrew、nvm、Homebrew から探します。Raycast はビルドした拡張を自分で持つので、チェックアウトは消してもかまいません。手で読み込むときは、チェックアウトで:
+**Raycast から**: [`raycast/`](raycast) の拡張のコマンド **TODOs and Sessions** は、残っている TODO を source ごとに一覧し、そのあとに Claude のセッションを状態ごとに続けます。TODO では、Enter で通知をクリックしたときと同じようにセッションに戻り（`url` があればブラウザーで開き）、⌘D で済みにし、⌘S でスヌーズします。開いている TODO があるセッションは、TODO のほうにだけ出ます。セッションは、待っているもの（いちばん長く待っているものが先）、失敗したもの、止まっているもの、作業中のもの、終わったものの順で、待っているものには何を待っているかと、何分待っているかが出ます。同じディレクトリで 2 つ動いているときは、どこで動いているかも出ます。Enter でそのセッションに戻ります。⌘D は、終わったことを知らせずに終わったセッション（kill された、`SessionEnd` フックを入れる前に終わった）を、未確認の TODO ごと一覧から消します。状態はフックから分かるので、[フック](#フックでも知らせる)を入れておいてください。12 時間何も来なかったセッションは消えます。Raycast Store にはありません。Raycast が入っていれば、[インストールスクリプト](#はじめかた)が読み込むかを尋ねます。`-raycast` を付けると尋ねずに読み込みます（ほかの Mac でも `curl … | sh -s -- -raycast`）。Node.js 22 以上が要り、スクリプトは `PATH`、nodebrew、nvm、Homebrew から探します。Raycast はビルドした拡張を自分で持つので、チェックアウトは消してもかまいません。手で読み込むときは、チェックアウトで:
 
 ```sh
 cd raycast && npm install && npm run dev   # Raycast に読み込む。Ctrl-C で止めても、コマンドは残る
@@ -136,7 +138,7 @@ forward:
   away_minutes: 5              # 0 ならいつでも転送する
 ```
 
-- 通知の中身は環境変数 `FLAPPER_ID`・`FLAPPER_LEVEL`・`FLAPPER_TITLE`・`FLAPPER_MESSAGE`・`FLAPPER_TODO`・`FLAPPER_SOURCE`・`FLAPPER_AT` で渡します。`"$FLAPPER_MESSAGE"` のように引用符で囲んで使ってください。文字列がコマンドに埋め込まれることはありません
+- 通知の中身は環境変数 `FLAPPER_ID`・`FLAPPER_LEVEL`・`FLAPPER_TITLE`・`FLAPPER_MESSAGE`・`FLAPPER_TODO`・`FLAPPER_SOURCE`・`FLAPPER_AT`・`FLAPPER_URL`（なければ空。ntfy なら `-H "Click: $FLAPPER_URL"`）で渡します。`"$FLAPPER_MESSAGE"` のように引用符で囲んで使ってください。文字列がコマンドに埋め込まれることはありません
 - コマンドはホームディレクトリで `/bin/sh -c` で実行します（Windows では PowerShell で実行するので、`$env:FLAPPER_MESSAGE` のように書きます）。1 つずつ順に、最長 1 分です。`channels: []` の level も転送します。ミュート中・しばらく静かにしている間は転送しません
 - Claude の書いた内容が Mac の外に出ます。見られて困る内容がありうるなら、タイトルだけ送ってください。ntfy.sh のトピックは名前を知っていれば誰でも読めるので、長くランダムな名前にしてください。コマンドに秘密が含まれるなら設定ファイルを `chmod 600` に。`flapper config` は、ほかの人が読めるときに警告します
 
@@ -266,7 +268,7 @@ curl -fsSL https://raw.githubusercontent.com/ikawaha/flapper/main/examples/1pass
 
 ```sh
 flapper serve                         # アプリなしで待ち受ける（Windows と Linux でも）
-flapper send [-level L] [-title T] [-source S] [-channel C,...] [-sound NAME] MESSAGE
+flapper send [-level L] [-title T] [-source S] [-channel C,...] [-sound NAME] [-url URL] MESSAGE
 flapper hook                          # フックの入力（stdin）から知らせる・確認済みにする
 flapper send -repeat-every 10 -repeat-for 60 -level attention MESSAGE   # 確認されるまで 10 分ごとに
 flapper ack ID | -source S            # 通知を確認済みにする（-source でそのセッションの全部）

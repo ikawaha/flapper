@@ -42,6 +42,14 @@ func TestTodoView(t *testing.T) {
 	if v.Texts.Title != "TODO" {
 		t.Errorf("texts: %+v", v.Texts)
 	}
+	// A TODO with a url shows its host; one with what is not a web URL
+	// shows none.
+	u, bad := "https://github.com/ikawaha/flapper/pull/1", "file:///etc/passwd"
+	todos[4].URL, todos[0].URL = &u, &bad
+	v = viewOf(todos, now, textsFor("ja"))
+	if v.Open[0].URL != u || v.Open[0].Host != "github.com" || v.Open[1].URL != "" || v.Open[1].Host != "" {
+		t.Errorf("urls: %+v", v.Open)
+	}
 	if got := kept(todos, now); len(got) != 4 {
 		t.Errorf("kept %d", len(got))
 	}
@@ -57,10 +65,11 @@ func TestTodoStore(t *testing.T) {
 	src, todo := "proj", "Approve it"
 	open := todoAt(1, old, "")
 	branch := "feat/todo"
-	open.Source, open.Todo, open.Branch = &src, &todo, &branch
+	u := "https://github.com/ikawaha/flapper/pull/1"
+	open.Source, open.Todo, open.Branch, open.URL = &src, &todo, &branch, &u
 	st.save([]*notify.Notification{open, todoAt(2, old, old)}, now)
 	got := st.load()
-	if len(got) != 1 || got[0].ID != 1 || got[0].Source == nil || *got[0].Source != "proj" || got[0].Status != service.Open || got[0].Todo == nil || *got[0].Todo != "Approve it" || got[0].Branch == nil || *got[0].Branch != "feat/todo" {
+	if len(got) != 1 || got[0].ID != 1 || got[0].Source == nil || *got[0].Source != "proj" || got[0].Status != service.Open || got[0].Todo == nil || *got[0].Todo != "Approve it" || got[0].Branch == nil || *got[0].Branch != "feat/todo" || got[0].URL == nil || *got[0].URL != u {
 		t.Errorf("loaded %+v", got)
 	}
 	b, _ := os.ReadFile(st.path)

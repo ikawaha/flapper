@@ -147,6 +147,12 @@ func ValidateNotifyPayloadTransport(body *NotifyPayloadTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *body.Todo, utf8.RuneCountInString(*body.Todo), 200, false))
 		}
 	}
+	if body.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *body.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*body.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *body.URL, utf8.RuneCountInString(*body.URL), 2048, false))
+		}
+	}
 	return
 }
 
@@ -188,6 +194,12 @@ func ValidateNotifyResultTransport(body *NotifyResultTransport) (err error) {
 		}
 		if utf8.RuneCountInString(*body.Todo) > 200 {
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *body.Todo, utf8.RuneCountInString(*body.Todo), 200, false))
+		}
+	}
+	if body.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *body.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*body.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *body.URL, utf8.RuneCountInString(*body.URL), 2048, false))
 		}
 	}
 	if body.Level != nil {
@@ -275,6 +287,12 @@ func ValidateNotificationTransport(body *NotificationTransport) (err error) {
 		}
 		if utf8.RuneCountInString(*body.Todo) > 200 {
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *body.Todo, utf8.RuneCountInString(*body.Todo), 200, false))
+		}
+	}
+	if body.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *body.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*body.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *body.URL, utf8.RuneCountInString(*body.URL), 2048, false))
 		}
 	}
 	if body.Level != nil {

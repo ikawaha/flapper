@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -642,5 +643,75 @@ func TestListTodosAndGoBack(t *testing.T) {
 	// It does not acknowledge.
 	if res, _ := s.ListTodos(ctx); len(res.Todos) != 2 {
 		t.Errorf("%d open after GoBack, want 2", len(res.Todos))
+	}
+}
+
+func TestWebURL(t *testing.T) {
+	long := "https://example.com/" + strings.Repeat("a", MaxURLLength)
+	for u, want := range map[string]bool{
+		"https://github.com/ikawaha/flapper/pull/1":   true,
+		"http://localhost:13579/#note/79f6ac4a2c4062": true,
+		"":                            false,
+		"github.com/ikawaha/flapper":  false,
+		"file:///etc/passwd":          false,
+		"javascript:alert(1)":         false,
+		"raycast://extensions":        false,
+		"https://":                    false,
+		"https://a b.com/":            false,
+		"https://example.com/\nx":     false,
+		"-a https://example.com":      false,
+		"https://user:pw@example.com": false,
+		long:                          false,
+	} {
+		if got := WebURL(u); got != want {
+			t.Errorf("WebURL(%q) = %v, want %v", u, got, want)
+		}
+	}
+}
+
+func TestSendURL(t *testing.T) {
+	s := New(&recorder{})
+	u := "https://github.com/ikawaha/flapper/pull/1"
+	res, err := s.Send(context.Background(), &notify.SendPayload{Message: "m", Level: Attention, URL: &u})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.URL == nil || *res.URL != u || s.URL(res.ID) != u {
+		t.Errorf("url: %v, %q", res.URL, s.URL(res.ID))
+	}
+	if todos := s.Todos(); len(todos) != 1 || todos[0].URL == nil || *todos[0].URL != u {
+		t.Errorf("todos: %+v", todos)
+	}
+	// Without a url, none.
+	res, err = s.Send(context.Background(), &notify.SendPayload{Message: "n", Level: Info})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.URL != nil || s.URL(res.ID) != "" || s.URL(999) != "" {
+		t.Errorf("no url: %v", res.URL)
+	}
+	// What is not a web URL is refused, also when it comes not through the
+	// HTTP or MCP endpoints that check it.
+	bad := "file:///etc/passwd"
+	if _, err := s.Send(context.Background(), &notify.SendPayload{Message: "m", URL: &bad}); err == nil {
+		t.Error("file URL taken")
+	}
+}
+
+func TestRestoreURL(t *testing.T) {
+	s := New(&recorder{})
+	u, bad := "https://github.com/ikawaha/flapper/pull/1", "javascript:alert(1)"
+	at := time.Now().Format(time.RFC3339)
+	s.Restore([]*notify.Notification{
+		{ID: 3, At: at, Title: "t", Message: "m", Level: Attention, Status: Open, Channels: []string{}, URL: &u},
+		{ID: 4, At: at, Title: "t", Message: "m", Level: Attention, Status: Open, Channels: []string{}, URL: &bad},
+	})
+	if s.URL(3) != u || s.URL(4) != "" {
+		t.Errorf("urls: %q, %q", s.URL(3), s.URL(4))
+	}
+	for _, n := range s.Todos() {
+		if n.ID == 4 && n.URL != nil {
+			t.Errorf("bad url kept: %q", *n.URL)
+		}
 	}
 }

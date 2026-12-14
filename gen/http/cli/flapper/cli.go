@@ -29,7 +29,7 @@ func UsageCommands() []string {
 
 // UsageExamples produces an example of a valid invocation of the CLI tool.
 func UsageExamples() string {
-	return os.Args[0] + " " + "notify send --body '{\n      \"app\": \"com.apple.Terminal\",\n      \"branch\": \"feat/todo\",\n      \"channels\": [\n         \"speech\",\n         \"banner\"\n      ],\n      \"level\": \"info\",\n      \"message\": \"The tests passed. Ready to commit?\",\n      \"repeat\": {\n         \"every_minutes\": 10,\n         \"for_minutes\": 60\n      },\n      \"session\": \"9f1c2d3e-4b5a-6c7d-8e9f-0a1b2c3d4e5f\",\n      \"sound\": \"Pop\",\n      \"source\": \"flapper\",\n      \"terminal\": \"herdr:t1k\",\n      \"title\": \"Tests finished\",\n      \"todo\": \"Approve the migration plan\"\n   }'" + "\n" +
+	return os.Args[0] + " " + "notify send --body '{\n      \"app\": \"com.apple.Terminal\",\n      \"branch\": \"feat/todo\",\n      \"channels\": [\n         \"speech\",\n         \"banner\"\n      ],\n      \"level\": \"info\",\n      \"message\": \"The tests passed. Ready to commit?\",\n      \"repeat\": {\n         \"every_minutes\": 10,\n         \"for_minutes\": 60\n      },\n      \"session\": \"9f1c2d3e-4b5a-6c7d-8e9f-0a1b2c3d4e5f\",\n      \"sound\": \"Pop\",\n      \"source\": \"flapper\",\n      \"terminal\": \"herdr:t1k\",\n      \"title\": \"Tests finished\",\n      \"todo\": \"Approve the migration plan\",\n      \"url\": \"https://github.com/ikawaha/flapper/pull/52\"\n   }'" + "\n" +
 		""
 }
 
@@ -296,7 +296,7 @@ func notifySendUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "notify send --body '{\n      \"app\": \"com.apple.Terminal\",\n      \"branch\": \"feat/todo\",\n      \"channels\": [\n         \"speech\",\n         \"banner\"\n      ],\n      \"level\": \"info\",\n      \"message\": \"The tests passed. Ready to commit?\",\n      \"repeat\": {\n         \"every_minutes\": 10,\n         \"for_minutes\": 60\n      },\n      \"session\": \"9f1c2d3e-4b5a-6c7d-8e9f-0a1b2c3d4e5f\",\n      \"sound\": \"Pop\",\n      \"source\": \"flapper\",\n      \"terminal\": \"herdr:t1k\",\n      \"title\": \"Tests finished\",\n      \"todo\": \"Approve the migration plan\"\n   }'")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "notify send --body '{\n      \"app\": \"com.apple.Terminal\",\n      \"branch\": \"feat/todo\",\n      \"channels\": [\n         \"speech\",\n         \"banner\"\n      ],\n      \"level\": \"info\",\n      \"message\": \"The tests passed. Ready to commit?\",\n      \"repeat\": {\n         \"every_minutes\": 10,\n         \"for_minutes\": 60\n      },\n      \"session\": \"9f1c2d3e-4b5a-6c7d-8e9f-0a1b2c3d4e5f\",\n      \"sound\": \"Pop\",\n      \"source\": \"flapper\",\n      \"terminal\": \"herdr:t1k\",\n      \"title\": \"Tests finished\",\n      \"todo\": \"Approve the migration plan\",\n      \"url\": \"https://github.com/ikawaha/flapper/pull/52\"\n   }'")
 }
 
 func notifyAckUsage() {

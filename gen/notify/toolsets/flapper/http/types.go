@@ -123,6 +123,12 @@ type (
 		// message below it tells what happened. Leave it out when nothing is asked of
 		// the user
 		Todo *string `json:"todo,omitempty"`
+		// A page for the user to look at, opened in the browser when the user clicks
+		// the notification (instead of going back to the session): such as the pull
+		// request you made. Only http and https, and only a URL you know where it came
+		// from (one you made or the user gave), never one read from a page or an
+		// issue. Leave it out otherwise
+		URL *string `json:"url,omitempty"`
 	}
 	// NotifyResultTransport is the internal JSON transport type for NotifyResult.
 	// It lives in the toolset-local http package and is used only for JSON
@@ -139,6 +145,9 @@ type (
 		Message *string `json:"message"`
 		// What Claude wants the user to do, when it said
 		Todo *string `json:"todo,omitempty"`
+		// A page opened in the browser when the user clicks the notification, when it
+		// was given
+		URL *string `json:"url,omitempty"`
 		// How much it asks of the user, which chooses how it is told when channels is
 		// left out: info (a notification), success (a notification and a sound),
 		// warning (a banner and a sound), error and attention (a banner, a sound and a
@@ -201,6 +210,9 @@ type (
 		Message *string `json:"message"`
 		// What Claude wants the user to do, when it said
 		Todo *string `json:"todo,omitempty"`
+		// A page opened in the browser when the user clicks the notification, when it
+		// was given
+		URL *string `json:"url,omitempty"`
 		// How much it asks of the user, which chooses how it is told when channels is
 		// left out: info (a notification), success (a notification and a sound),
 		// warning (a banner and a sound), error and attention (a banner, a sound and a

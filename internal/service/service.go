@@ -66,6 +66,9 @@ type Notice struct {
 	Session string
 	// Todo is what Claude wants the user to do; "" when it did not say.
 	Todo string
+	// URL is the page a click on the notification opens in the browser,
+	// instead of going back to the session; "" when not given.
+	URL string
 	// App is the bundle identifier of the app the notification came from,
 	// brought to the front when the user clicks it; "" when not known.
 	App string
@@ -403,6 +406,9 @@ func (s *Service) Send(ctx context.Context, p *notify.SendPayload) (*notify.Noti
 // send tells the notification of p; with track, it is news of its session,
 // which may change its state.
 func (s *Service) send(ctx context.Context, p *notify.SendPayload, track bool) (*notify.Notification, error) {
+	if p.URL != nil && !WebURL(*p.URL) {
+		return nil, notify.MakeBadRequest(errors.New("url: give an http or https URL with a host"))
+	}
 	n, key := s.noticeOf(p)
 	// What the session told already, or the end of a turn so short that
 	// the user is likely still looking: kept in the history, but not told,
@@ -480,6 +486,9 @@ func (s *Service) send(ctx context.Context, p *notify.SendPayload, track bool) (
 	}
 	if n.Todo != "" {
 		res.Todo = &n.Todo
+	}
+	if n.URL != "" {
+		res.URL = &n.URL
 	}
 	if n.Branch != "" {
 		res.Branch = &n.Branch
@@ -626,6 +635,11 @@ func (s *Service) Restore(todos []*notify.Notification) {
 		if w.Todo != nil {
 			n.Todo = *w.Todo
 		}
+		if w.URL != nil && WebURL(*w.URL) {
+			n.URL = *w.URL
+		} else {
+			w.URL = nil
+		}
 		if w.Branch != nil {
 			n.Branch = *w.Branch
 		}
@@ -669,6 +683,17 @@ func (s *Service) Origin(id int64) (app, terminal string) {
 		return e.notice.App, e.notice.Terminal
 	}
 	return "", ""
+}
+
+// URL is the page a click on the notification id opens in the browser;
+// "" when it has none, or for no such notification.
+func (s *Service) URL(id int64) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if e := s.find(id); e != nil {
+		return e.notice.URL
+	}
+	return ""
 }
 
 // find is the entry of id; call it with s.mu held.
@@ -887,6 +912,9 @@ func (s *Service) noticeOf(p *notify.SendPayload) (Notice, sessionKey) {
 	n.App, n.Branch, n.Terminal = s.sessionOf(key, p.App, p.Branch, p.Terminal)
 	if p.Todo != nil {
 		n.Todo = strings.TrimSpace(*p.Todo)
+	}
+	if p.URL != nil {
+		n.URL = *p.URL
 	}
 	if p.Channels != nil {
 		n.Channels = uniq(p.Channels)

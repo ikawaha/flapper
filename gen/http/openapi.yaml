@@ -68,7 +68,7 @@ paths:
                             - status
                             - reminded
                 "400":
-                    description: 'bad_request: repeat is not valid: for_minutes shorter than every_minutes, or too many notifications repeat already'
+                    description: 'bad_request: url is not an http or https URL, or repeat is not valid: for_minutes shorter than every_minutes, or too many notifications repeat already'
                     schema:
                         $ref: '#/definitions/NotifySendBadRequestResponseBody'
                     examples:
@@ -474,6 +474,12 @@ definitions:
                 example: Approve the migration plan
                 minLength: 1
                 maxLength: 200
+            url:
+                type: string
+                description: A page opened in the browser when the user clicks the notification, when it was given
+                example: https://github.com/ikawaha/flapper/pull/52
+                pattern: ^https?://\S+$
+                maxLength: 2048
         description: A notification sent to the user
         example:
             acknowledged_at: "2009-04-07T22:55:27Z"
@@ -497,6 +503,7 @@ definitions:
             terminal: herdr:t1k
             title: Build finished
             todo: Approve the migration plan
+            url: https://github.com/ikawaha/flapper/pull/52
         required:
             - id
             - at
@@ -537,6 +544,7 @@ definitions:
                       terminal: herdr:t1k
                       title: Build finished
                       todo: Approve the migration plan
+                      url: https://github.com/ikawaha/flapper/pull/52
                     - acknowledged_at: "1997-05-20T10:54:00Z"
                       app: com.apple.Terminal
                       at: "2026-12-08T15:00:00+09:00"
@@ -558,6 +566,7 @@ definitions:
                       terminal: herdr:t1k
                       title: Build finished
                       todo: Approve the migration plan
+                      url: https://github.com/ikawaha/flapper/pull/52
         description: Notifications sent, the newest first
         example:
             notifications:
@@ -582,6 +591,7 @@ definitions:
                   terminal: herdr:t1k
                   title: Build finished
                   todo: Approve the migration plan
+                  url: https://github.com/ikawaha/flapper/pull/52
                 - acknowledged_at: "1997-05-20T10:54:00Z"
                   app: com.apple.Terminal
                   at: "2026-12-08T15:00:00+09:00"
@@ -603,6 +613,7 @@ definitions:
                   terminal: herdr:t1k
                   title: Build finished
                   todo: Approve the migration plan
+                  url: https://github.com/ikawaha/flapper/pull/52
         required:
             - notifications
     NotifyAckBadRequestResponseBody:
@@ -992,6 +1003,7 @@ definitions:
                       terminal: herdr:t1k
                       title: Build finished
                       todo: Approve the migration plan
+                      url: https://github.com/ikawaha/flapper/pull/52
                     - acknowledged_at: "1997-05-20T10:54:00Z"
                       app: com.apple.Terminal
                       at: "2026-12-08T15:00:00+09:00"
@@ -1013,6 +1025,7 @@ definitions:
                       terminal: herdr:t1k
                       title: Build finished
                       todo: Approve the migration plan
+                      url: https://github.com/ikawaha/flapper/pull/52
         example:
             todos:
                 - acknowledged_at: "1997-05-20T10:54:00Z"
@@ -1036,6 +1049,7 @@ definitions:
                   terminal: herdr:t1k
                   title: Build finished
                   todo: Approve the migration plan
+                  url: https://github.com/ikawaha/flapper/pull/52
                 - acknowledged_at: "1997-05-20T10:54:00Z"
                   app: com.apple.Terminal
                   at: "2026-12-08T15:00:00+09:00"
@@ -1057,6 +1071,7 @@ definitions:
                   terminal: herdr:t1k
                   title: Build finished
                   todo: Approve the migration plan
+                  url: https://github.com/ikawaha/flapper/pull/52
         required:
             - todos
     NotifySendBadRequestResponseBody:
@@ -1196,6 +1211,12 @@ definitions:
                 example: Approve the migration plan
                 minLength: 1
                 maxLength: 200
+            url:
+                type: string
+                description: 'A page for the user to look at, opened in the browser when the user clicks the notification (instead of going back to the session): such as the pull request you made. Only http and https, and only a URL you know where it came from (one you made or the user gave), never one read from a page or an issue. Leave it out otherwise'
+                example: https://github.com/ikawaha/flapper/pull/52
+                pattern: ^https?://\S+$
+                maxLength: 2048
         example:
             app: com.apple.Terminal
             branch: feat/todo
@@ -1213,6 +1234,7 @@ definitions:
             terminal: herdr:t1k
             title: Tests finished
             todo: Approve the migration plan
+            url: https://github.com/ikawaha/flapper/pull/52
         required:
             - message
     NotifySessionEndedRequestBody:

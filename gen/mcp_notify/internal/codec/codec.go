@@ -169,6 +169,9 @@ type ListResultNotificationTransport struct {
 	Message *string `json:"message"`
 	// What Claude wants the user to do, when it said
 	Todo *string `json:"todo,omitempty"`
+	// A page opened in the browser when the user clicks the notification, when it
+	// was given
+	URL *string `json:"url,omitempty"`
 	// How much it asks of the user, which chooses how it is told when channels is
 	// left out: info (a notification), success (a notification and a sound),
 	// warning (a banner and a sound), error and attention (a banner, a sound and a
@@ -258,6 +261,12 @@ func ValidateListResultNotificationTransport(value *ListResultNotificationTransp
 		}
 		if utf8.RuneCountInString(*value.Todo) > 200 {
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *value.Todo, utf8.RuneCountInString(*value.Todo), 200, false))
+		}
+	}
+	if value.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *value.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*value.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *value.URL, utf8.RuneCountInString(*value.URL), 2048, false))
 		}
 	}
 	if value.Level != nil {
@@ -449,6 +458,12 @@ type SendPayloadTransport struct {
 	// message below it tells what happened. Leave it out when nothing is asked of
 	// the user
 	Todo *string `json:"todo,omitempty"`
+	// A page for the user to look at, opened in the browser when the user clicks
+	// the notification (instead of going back to the session): such as the pull
+	// request you made. Only http and https, and only a URL you know where it came
+	// from (one you made or the user gave), never one read from a page or an
+	// issue. Leave it out otherwise
+	URL *string `json:"url,omitempty"`
 }
 
 // ValidateSendPayloadTransport checks decoded JSON before it becomes a service value.
@@ -522,6 +537,12 @@ func ValidateSendPayloadTransport(value *SendPayloadTransport) (err error) {
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *value.Todo, utf8.RuneCountInString(*value.Todo), 200, false))
 		}
 	}
+	if value.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *value.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*value.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *value.URL, utf8.RuneCountInString(*value.URL), 2048, false))
+		}
+	}
 	return err
 }
 
@@ -537,6 +558,9 @@ type SendResultTransport struct {
 	Message *string `json:"message"`
 	// What Claude wants the user to do, when it said
 	Todo *string `json:"todo,omitempty"`
+	// A page opened in the browser when the user clicks the notification, when it
+	// was given
+	URL *string `json:"url,omitempty"`
 	// How much it asks of the user, which chooses how it is told when channels is
 	// left out: info (a notification), success (a notification and a sound),
 	// warning (a banner and a sound), error and attention (a banner, a sound and a
@@ -626,6 +650,12 @@ func ValidateSendResultTransport(value *SendResultTransport) (err error) {
 		}
 		if utf8.RuneCountInString(*value.Todo) > 200 {
 			err = goa.MergeErrors(err, goa.InvalidLengthError("body.todo", *value.Todo, utf8.RuneCountInString(*value.Todo), 200, false))
+		}
+	}
+	if value.URL != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.url", *value.URL, "^https?://\\S+$"))
+		if utf8.RuneCountInString(*value.URL) > 2048 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.url", *value.URL, utf8.RuneCountInString(*value.URL), 2048, false))
 		}
 	}
 	if value.Level != nil {
@@ -810,6 +840,7 @@ func DecodeSendPayload(data []byte) (out *notify.SendPayload, err error) {
 			Terminal: body.Terminal,
 			Session:  body.Session,
 			Todo:     body.Todo,
+			URL:      body.URL,
 		}
 		if body.Level != nil {
 			out.Level = *body.Level
@@ -840,6 +871,7 @@ func EncodeSendResult(in *notify.Notification) ([]byte, error) {
 			Title:          &in.Title,
 			Message:        &in.Message,
 			Todo:           in.Todo,
+			URL:            in.URL,
 			Level:          &in.Level,
 			Source:         in.Source,
 			App:            in.App,
@@ -885,6 +917,7 @@ func encodeNotificationToListResultNotificationTransport(v *notify.Notification)
 		Title:          &v.Title,
 		Message:        &v.Message,
 		Todo:           v.Todo,
+		URL:            v.URL,
 		Level:          &v.Level,
 		Source:         v.Source,
 		App:            v.App,

@@ -68,6 +68,8 @@ flowchart LR
 
 A click on a banner acknowledges it; its buttons "In 5 min" and "In 15 min" snooze it, to be told again then. The banner of a notification acknowledged elsewhere (by a hook, by Claude) goes.
 
+**A page to look at**: a notification may have a `url` (http or https only), such as the pull request Claude made. Its banner and its TODO show the host ("🔗 github.com", the whole URL when you point at it), and a click opens the page in the browser instead of going back to the session; a banner is acknowledged all the same. In Raycast, Enter opens it, and "Go Back to the Session" comes second. Claude gives one only for a page it knows where it came from.
+
 **Told again until acknowledged**: when Claude cannot go on without your decision and it is urgent (such as a production operation that waits for your approval), it sends with `repeat`. The notification is told again every interval until it is acknowledged or the time is over; the second time adds the glow of the screen, the third a voice. The interval is 1 to 60 minutes, the time at most 120 minutes, and at most 3 notifications repeat at a time.
 
 ```json
@@ -114,7 +116,7 @@ The notifications of `error` and `attention`, for which you have something to do
 
 The MCP instructions ask Claude to give `todo` with them: what it wants you to do, as a short sentence you can check off ("Approve the migration plan"). It heads the item, and the banner, with `message` (what happened) below it. Notifications from the hooks have none, and show the message.
 
-**From Raycast**: the command **TODOs and Sessions** of the extension in [`raycast/`](raycast) lists the open TODOs by source, then the sessions of Claude by their state. On a TODO, Enter goes back to the session, as a click on the notification does; ⌘D marks it as done, ⌘S snoozes it. The sessions come after, a session with an open TODO only by its TODO: the ones waiting for you (the one that has waited the longest first), the failed, the stalled, the working and the finished ones, with what a waiting one waits for and for how long, and where each runs when two run in the same directory; Enter goes back to one, and ⌘D forgets one that ended without telling it (killed, or before the `SessionEnd` hook), with its open TODOs. The states come from the hooks, so add the [hooks](#hooks); a session told of nothing for 12 hours goes. It is not in the Raycast Store. The [install script](#getting-started) imports it when Raycast is installed: it asks, or imports it at once with `-raycast` (on another Mac too: `curl … | sh -s -- -raycast`). It needs Node.js 22 or later; the script finds it in `PATH`, nodebrew, nvm or Homebrew. Raycast keeps the extension built, so the checkout may go. By hand, in a checkout:
+**From Raycast**: the command **TODOs and Sessions** of the extension in [`raycast/`](raycast) lists the open TODOs by source, then the sessions of Claude by their state. On a TODO, Enter goes back to the session, as a click on the notification does, or opens its `url` in the browser when it has one; ⌘D marks it as done, ⌘S snoozes it. The sessions come after, a session with an open TODO only by its TODO: the ones waiting for you (the one that has waited the longest first), the failed, the stalled, the working and the finished ones, with what a waiting one waits for and for how long, and where each runs when two run in the same directory; Enter goes back to one, and ⌘D forgets one that ended without telling it (killed, or before the `SessionEnd` hook), with its open TODOs. The states come from the hooks, so add the [hooks](#hooks); a session told of nothing for 12 hours goes. It is not in the Raycast Store. The [install script](#getting-started) imports it when Raycast is installed: it asks, or imports it at once with `-raycast` (on another Mac too: `curl … | sh -s -- -raycast`). It needs Node.js 22 or later; the script finds it in `PATH`, nodebrew, nvm or Homebrew. Raycast keeps the extension built, so the checkout may go. By hand, in a checkout:
 
 ```sh
 cd raycast && npm install && npm run dev   # imports it into Raycast; stop it with Ctrl-C, and the command stays
@@ -135,7 +137,7 @@ forward:
   away_minutes: 5              # 0 to forward always
 ```
 
-- The notification is in `FLAPPER_ID`, `FLAPPER_LEVEL`, `FLAPPER_TITLE`, `FLAPPER_MESSAGE`, `FLAPPER_TODO`, `FLAPPER_SOURCE` and `FLAPPER_AT`. Quote them (`"$FLAPPER_MESSAGE"`); the text is never pasted into the command
+- The notification is in `FLAPPER_ID`, `FLAPPER_LEVEL`, `FLAPPER_TITLE`, `FLAPPER_MESSAGE`, `FLAPPER_TODO`, `FLAPPER_SOURCE`, `FLAPPER_AT` and `FLAPPER_URL` (empty when it has none; for ntfy, `-H "Click: $FLAPPER_URL"`). Quote them (`"$FLAPPER_MESSAGE"`); the text is never pasted into the command
 - The command runs by `/bin/sh -c` (on Windows, by PowerShell: use `$env:FLAPPER_MESSAGE`) in your home directory, one at a time, for a minute at most; a level whose `channels` are `[]` is forwarded all the same. Nothing is forwarded while muted or quiet
 - What Claude wrote leaves your Mac: send the title alone if the messages may hold what should not. A topic of ntfy.sh is read by anyone who knows its name, so make it long and random. When the command holds a secret, `chmod 600` the config; `flapper config` warns when others may read it
 
@@ -265,7 +267,7 @@ curl -fsSL https://raw.githubusercontent.com/ikawaha/flapper/main/examples/1pass
 
 ```sh
 flapper serve                         # serve without the app, also on Windows and Linux
-flapper send [-level L] [-title T] [-source S] [-channel C,...] [-sound NAME] MESSAGE
+flapper send [-level L] [-title T] [-source S] [-channel C,...] [-sound NAME] [-url URL] MESSAGE
 flapper hook                          # tell the event of a hook, read from stdin: send, or acknowledge
 flapper send -repeat-every 10 -repeat-for 60 -level attention MESSAGE   # every 10 minutes until acknowledged
 flapper ack ID | -source S            # acknowledge a notification (-source: all the open ones of a session)
